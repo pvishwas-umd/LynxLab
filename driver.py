@@ -14,8 +14,15 @@ CREATE_OPERATION = 'create'
 DESTROY_OPERATION = 'destroy'
 UPDATE_OPERATION = 'update'
 GET_API_URL = 'getUrl'
-BUCKET_NAME = 'logs-bucket-test-1'
 allowedOperations = [CREATE_OPERATION, DESTROY_OPERATION, GET_API_URL, UPDATE_OPERATION]
+
+def get_bucket_name():
+    """Generate a unique bucket name using AWS account ID to avoid global naming conflicts."""
+    sts_client = boto3.client('sts')
+    account_id = sts_client.get_caller_identity()['Account']
+    return f'lynxlab-logs-{account_id}'
+
+BUCKET_NAME = get_bucket_name()
 
 def printBanner(banner:str):
 
@@ -138,6 +145,8 @@ def createStack():
             "apigw-lambda-bedrock",
             "--template-body",
             "file://root.yaml",
+            "--parameters",
+            f"ParameterKey=BucketName,ParameterValue={BUCKET_NAME}",
             "--capabilities",
             "CAPABILITY_NAMED_IAM",
             "--disable-rollback"
@@ -165,6 +174,8 @@ def updateStack():
             "apigw-lambda-bedrock",
             "--template-body",
             "file://root.yaml",
+            "--parameters",
+            f"ParameterKey=BucketName,ParameterValue={BUCKET_NAME}",
             "--capabilities",
             "CAPABILITY_NAMED_IAM",
             "--disable-rollback"
